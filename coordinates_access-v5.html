@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>···</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Times New Roman", Times, Georgia, serif;
+        }
+        body {
+            background-color: #ffffff;
+            color: #111111;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 440px;
+            text-align: center;
+            padding: 20px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 22px;
+        }
+        input {
+            width: 100%;
+            max-width: 280px;
+            padding: 10px 6px;
+            border: none;
+            border-bottom: 1px solid #111111;
+            background: transparent;
+            color: #111111;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 16px;
+            text-align: center;
+            letter-spacing: 3px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        input::placeholder {
+            color: #999999;
+            letter-spacing: 4px;
+            font-size: 13px;
+        }
+        input:focus {
+            border-bottom: 2px solid #000000;
+        }
+        button.submit-btn {
+            padding: 10px 32px;
+            border: 1px solid #111111;
+            background: #ffffff;
+            color: #111111;
+            font-size: 13px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        button.submit-btn:hover {
+            background: #111111;
+            color: #ffffff;
+        }
+        .error {
+            color: #8b0000;
+            font-size: 13px;
+            font-style: italic;
+            letter-spacing: 2px;
+            margin-top: 18px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            height: 18px;
+        }
+        .error.visible {
+            opacity: 1;
+        }
+        .result {
+            display: none;
+            margin-top: 32px;
+            padding-top: 28px;
+            border-top: 1px solid #111111;
+            animation: fadeIn 0.8s ease forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .coord-item {
+            padding: 12px 14px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border: 1px solid #dddddd;
+            background: #fafafa;
+            transition: border-color 0.3s ease;
+        }
+        .coord-item:hover {
+            border-color: #111111;
+        }
+        .coord-text {
+            font-family: "Courier New", Courier, monospace;
+            font-size: 14px;
+            letter-spacing: 1px;
+            color: #111111;
+        }
+        .btn-small {
+            padding: 4px 10px;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            background: #ffffff;
+            color: #111111;
+            border: 1px solid #111111;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .btn-small:hover {
+            background: #111111;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="input-group">
+        <input type="text" id="codeInput" placeholder="················" autocomplete="off">
+        <button class="submit-btn" onclick="checkCode()">Подтвердить</button>
+    </div>
+    <div class="error" id="errorMsg">Неверный ключ.</div>
+
+    <div class="result" id="resultBlock">
+        <div class="coord-item">
+            <span class="coord-text">56.209543, 43.826920</span>
+            <button class="btn-small" onclick="copyText('56.209543, 43.826920', this)">Копия</button>
+        </div>
+
+        <div class="coord-item">
+            <span class="coord-text">56.203662, 43.816357</span>
+            <button class="btn-small" onclick="copyText('56.203662, 43.816357', this)">Копия</button>
+        </div>
+
+        <div class="coord-item">
+            <span class="coord-text">56.205251, 43.812804</span>
+            <button class="btn-small" onclick="copyText('56.205251, 43.812804', this)">Копия</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SECRET_CODE = "3301880540600803";
+    const input = document.getElementById("codeInput");
+    const errorMsg = document.getElementById("errorMsg");
+    const resultBlock = document.getElementById("resultBlock");
+
+    input.addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            checkCode();
+        }
+    });
+
+    function checkCode() {
+        const value = input.value.trim();
+        if (value === SECRET_CODE) {
+            errorMsg.classList.remove("visible");
+            resultBlock.style.display = "block";
+        } else {
+            resultBlock.style.display = "none";
+            errorMsg.classList.add("visible");
+        }
+    }
+
+    function copyText(text, btn) {
+        navigator.clipboard.writeText(text).then(() => {
+            const originalText = btn.innerText;
+            btn.innerText = "✓";
+            setTimeout(() => {
+                btn.innerText = originalText;
+            }, 1500);
+        });
+    }
+</script>
+
+</body>
+</html>
