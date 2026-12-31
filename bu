@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>01012027</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #07090f;
+    color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+    overflow: hidden;
+  }
+  canvas#snow {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 10;
+  }
+  .screen {
+    position: fixed; inset: 0;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 20px; z-index: 5;
+  }
+  .screen.active { display: flex; }
+
+  .box {
+    background: rgba(16, 22, 34, 0.88);
+    border: 1px solid #232d42;
+    border-radius: 14px;
+    padding: 24px 20px;
+    width: 100%; max-width: 360px;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+  }
+  input[type="text"], input[type="password"], textarea {
+    width: 100%; padding: 12px 14px;
+    margin-bottom: 14px;
+    background: #0b0f19;
+    border: 1px solid #2d3a54;
+    border-radius: 8px;
+    color: #fff; font-size: 16px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    font-family: inherit;
+  }
+  input[type="text"], input[type="password"] { text-align: center; }
+  textarea {
+    resize: none;
+    min-height: 92px;
+    text-align: left;
+    line-height: 1.4;
+  }
+  input:focus, textarea:focus { border-color: #58a6ff; }
+  button {
+    background: #1f6feb; color: #fff;
+    border: none; border-radius: 8px;
+    padding: 11px 18px; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s;
+  }
+  button:hover { background: #388bfd; }
+  button.secondary {
+    background: #21262d; border: 1px solid #30363d; color: #c9d1d9;
+  }
+  button.secondary:hover { background: #30363d; }
+  .error { color: #f85149; font-size: 13px; margin-top: 10px; min-height: 18px; }
+
+  .vcr-text {
+    font-family: "Courier New", monospace;
+    font-size: 28px; font-weight: bold;
+    letter-spacing: 3px; color: #79c0ff;
+    text-shadow: 0 0 12px rgba(121, 192, 255, 0.5);
+    margin: 16px 0;
+  }
+  .timer {
+    font-size: 14px; color: #8b949e; margin-top: 8px;
+  }
+
+  .grid-15 {
+    display: grid; grid-template-columns: repeat(4, 68px); grid-template-rows: repeat(4, 68px);
+    gap: 6px; margin: 16px auto; justify-content: center;
+  }
+  .tile-15 {
+    background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: bold; cursor: pointer;
+  }
+  .tile-15.empty { background: transparent; border: 1px dashed #21262d; cursor: default; }
+
+  .cipher {
+    font-family: monospace; font-size: 18px;
+    background: #0d1117; border: 1px solid #30363d;
+    padding: 12px 16px; border-radius: 8px;
+    color: #56d364; margin: 14px 0; word-break: break-all;
+    user-select: text; -webkit-user-select: text;
+  }
+
+  #earth-container {
+    width: 310px; height: 310px;
+    position: relative; margin: 8px auto;
+    touch-action: none; cursor: grab;
+  }
+  #earth-container:active { cursor: grabbing; }
+  .hint { font-size: 13px; color: #8b949e; line-height: 1.45; margin-bottom: 4px; }
+  .controls-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  .win-banner {
+    color: #56d364; font-weight: bold; font-size: 17px;
+    margin: 8px 0; min-height: 22px;
+  }
+  .tr-label {
+    font-size: 12px; color: #8b949e; text-align: left; margin-bottom: 6px;
+  }
+  .tr-output {
+    width: 100%; min-height: 92px; padding: 12px 14px;
+    background: #0d1117; border: 1px solid #30363d; border-radius: 8px;
+    color: #56d364; font-size: 16px; text-align: left;
+    line-height: 1.4; word-break: break-word; margin-bottom: 14px;
+    user-select: text; -webkit-user-select: text;
+  }
+  #shake-btn {
+    position: fixed; bottom: 14px; right: 14px; z-index: 20;
+    font-size: 12px; padding: 8px 12px; opacity: 0.85;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="snow"></canvas>
+
+<!-- Screen 1: Password -->
+<div id="scr-login" class="screen active">
+  <div class="box">
+    <input type="text" id="pass-input" placeholder="Пароль" autocomplete="off">
+    <button id="login-btn" style="width:100%">Войти</button>
+    <div id="login-err" class="error"></div>
+  </div>
+</div>
+
+<!-- Screen 2: VCR & Countdown / 15 Puzzle -->
+<div id="scr-vcr" class="screen">
+  <div class="box" style="max-width: 380px;">
+    <svg width="90" height="90" viewBox="0 0 100 100" style="margin:0 auto;display:block;">
+      <circle cx="50" cy="48" r="24" fill="#ffdfc4"/>
+      <path d="M26 42 Q50 10 74 42 Z" fill="#d9383a"/>
+      <rect x="23" y="39" width="54" height="8" rx="4" fill="#fff"/>
+      <circle cx="50" cy="14" r="6" fill="#fff"/>
+      <path d="M26 52 Q50 96 74 52 Q50 64 26 52 Z" fill="#fff"/>
+      <circle cx="42" cy="45" r="2.5" fill="#111"/>
+      <circle cx="58" cy="45" r="2.5" fill="#111"/>
+      <circle cx="50" cy="51" r="3.5" fill="#e05a5a"/>
+    </svg>
+    <div class="vcr-text">00;00 vcr</div>
+    <div id="countdown-before" class="timer">ДО ОТКРЫТИЯ (00:00 МСК): --:--:--</div>
+
+    <div id="puzzle15-wrap" style="display:none;">
+      <div style="margin-top:10px;font-size:15px;font-weight:600;">Собери последовательность</div>
+      <div id="countdown-during" class="timer">ОСТАЛОСЬ ДО 01:00 МСК: --:--</div>
+      <div id="grid-15" class="grid-15"></div>
+    </div>
+
+    <div id="time-up-wrap" style="display:none;margin-top:12px;">
+      <div style="color:#f85149;font-weight:bold;">Время вышло</div>
+      <div class="timer">Доступ к головоломке закрылся в 01:00 по МСК.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Screen 3: Cipher Reward -->
+<div id="scr-cipher" class="screen">
+  <div class="box" style="max-width: 380px;">
+    <div style="font-size:18px;font-weight:bold;color:#56d364;">Головоломка решена!</div>
+    <div class="cipher">gjcvjnhb gjl vehrbysv ljvbrjv</div>
+    <button id="to-earth-btn" style="width:100%;">Далее</button>
+  </div>
+</div>
+
+<!-- Screen 4: 360-Degree Earth Globe Puzzle (6 Layers) -->
+<div id="scr-earth" class="screen">
+  <div class="box" style="max-width: 400px;">
+    <div style="font-size:18px;font-weight:bold;margin-bottom:6px;">Собери планету Земля</div>
+    <div class="hint">Свайп по сектору Земли — повернуть слой<br>Свайп мимо Земли — вращать планету на 360°</div>
+    <div id="earth-container">
+      <canvas id="earth-canvas" width="310" height="310"></canvas>
+    </div>
+    <div id="earth-win" class="win-banner"></div>
+    <div class="controls-row">
+      <button id="shuffle-earth-btn" class="secondary">Перемешать</button>
+      <button id="undo-earth-btn" class="secondary">Отменить ход</button>
+    </div>
+  </div>
+</div>
+
+<!-- Screen 5: Keyboard Layout Translator (EN -> RU) -->
+<div id="scr-translator" class="screen">
+  <div class="box" style="max-width: 400px;">
+    <div style="font-size:18px;font-weight:bold;color:#56d364;margin-bottom:4px;">Планета Земля собрана!</div>
+    <div class="hint" style="margin-bottom:12px;">Переводчик раскладки (EN → RU)</div>
+
+    <div class="tr-label">Текст на английской раскладке:</div>
+    <textarea id="tr-input" placeholder="Например: gjcvjnhb gjl vehrbysv ljvbrjv">gjcvjnhb gjl vehrbysv ljvbrjv</textarea>
+
+    <div class="tr-label">Перевод на русскую раскладку:</div>
+    <div id="tr-output" class="tr-output"></div>
+
+    <div class="controls-row">
+      <button id="tr-copy-btn">Скопировать</button>
+      <button id="tr-clear-btn" class="secondary">Очистить</button>
+      <button id="tr-back-btn" class="secondary">К Земле</button>
+    </div>
+  </div>
+</div>
+
+<button id="shake-btn" class="secondary">Включить реакцию на тряску</button>
+
+<script>
+// --- 1. Snow Physics + Shake ---
+const snowCanvas = document.getElementById('snow');
+const sCtx = snowCanvas.getContext('2d');
+let W = snowCanvas.width = window.innerWidth;
+let H = snowCanvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  W = snowCanvas.width = window.innerWidth;
+  H = snowCanvas.height = window.innerHeight;
+});
+
+const flakes = Array.from({length: 110}, () => ({
+  x: Math.random() * W,
+  y: Math.random() * H,
+  r: Math.random() * 2.5 + 1,
+  vx: (Math.random() - 0.5) * 0.6,
+  vy: Math.random() * 1.2 + 0.5
+}));
+
+let windX = 0, windY = 0;
+function impulseSnow(ax, ay) {
+  windX += ax * 0.35;
+  windY += ay * 0.35;
+}
+
+window.addEventListener('devicemotion', (e) => {
+  const acc = e.acceleration || e.accelerationIncludingGravity;
+  if (!acc) return;
+  if (Math.abs(acc.x) > 12 || Math.abs(acc.y) > 12) {
+    impulseSnow((acc.x || 0) * 0.4, (acc.y || 0) * 0.2);
+  }
+});
+
+document.getElementById('shake-btn').addEventListener('click', async function() {
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    try {
+      const res = await DeviceMotionEvent.requestPermission();
+      if (res === 'granted') this.style.display = 'none';
+    } catch (err) {}
+  } else {
+    this.style.display = 'none';
+  }
+});
+
+function drawSnow() {
+  sCtx.clearRect(0, 0, W, H);
+  sCtx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+  windX *= 0.94;
+  windY *= 0.94;
+  for (const f of flakes) {
+    f.x += f.vx + windX;
+    f.y += f.vy + Math.max(0, windY);
+    if (f.x > W) f.x = 0;
+    if (f.x < 0) f.x = W;
+    if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+    sCtx.beginPath();
+    sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    sCtx.fill();
+  }
+  requestAnimationFrame(drawSnow);
+}
+drawSnow();
+
+// --- 2. Navigation & Passwords ---
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+const passInput = document.getElementById('pass-input');
